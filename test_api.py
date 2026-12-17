@@ -36,3 +36,17 @@ class PortfolioTests(unittest.TestCase):
         self.assertIsNone(result["total"])
         self.assertEqual(result["errors"], ["ETH/ETH"])
 
+
+    @patch("main.get", new_callable=AsyncMock)
+    def test_history(self, get):
+        main.history_cache.clear()
+        get.return_value = {"result": {"XBTUSD": [[i * 60, 0, 0, 0, 100+i] for i in range(241)]}}
+        for period, count in [("1h", 60), ("4h", 240)]:
+            result = self.client.get("/history/BTC/" + period).json()
+            self.assertEqual(len(result["points"]), count+1)
+            self.assertEqual(result["change"], count)
+            self.assertAlmostEqual(result["percent"], 100*count/(340-count))
+        self.assertEqual(get.await_count, 1)
+        self.assertEqual(self.client.get("/history/BTC/foo").status_code, 404)
+        main.history_cache.clear()
+

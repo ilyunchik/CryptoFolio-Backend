@@ -150,3 +150,31 @@ async def portfolio(wallet: Wallet):
     if not errors:
         balances[addr] = result
     return result
+
+# Candle duration in minutes, number of intervals to display.
+periods = {"1h": (1, 60), "4h": (1, 240), "1d": (5, 288),
+           "7d": (60, 168), "1m": (240, 180), "1y": (1440, 365)}
+history_cache = TTLCache(36, ttl=60)
+
+
+@app.get("/history/{symbol}/{period}")
+async def history(symbol: str, period: str):
+    if symbol not in symbols or period not in periods:
+        raise HTTPException(404, "Неизвестный актив или период")
+    minutes, count = periods[period]
+    key = (symbol, minutes)
+    if key not in history_cache:
+        pair = ("XBT" if symbol == "BTC" else symbol) + "USD"
+        try:
+            result = (await get(f"https://api.kraken.com/0/public/OHLC?pair={pair}&interval={minutes}"))["result"]
+            candles = next(v for k, v in result.items() if k != "last")
+            rows = [[int(row[0]), float(row[4])] for row in candles]
+            if len(rows) < count + 1 or any(p <= 0 for _, p in rows):
+                raise ValueError()
+            history_cache[key] = rows
+        except (httpx.HTTPError, ValueError, LookupError, TypeError, StopIteration):
+            raise HTTPException(503, "История Kraken недоступна") from None
+    rows = history_cache[key][-count-1:]
+    start, end = rows[0][1], rows[-1][1]
+    return {"points": rows, "change": end - start, "percent": 100 * (end - start) / start}
+
