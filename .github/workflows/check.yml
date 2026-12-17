@@ -1,0 +1,15 @@
+name: Verify API
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d --wait
+      - run: docker compose run --rm -v "$PWD/test_api.py:/app/test_api.py:ro" api python -m unittest -v test_api
+      - run: curl -fsS http://localhost:8000/health
+      - if: always()
+        run: docker compose logs
