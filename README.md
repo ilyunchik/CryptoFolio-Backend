@@ -1,6 +1,6 @@
 # CryptoFolio API
 
-Сервер [Android-приложения](https://github.com/ilyunchik/CryptoFolio-Android). Для запуска из каталога репозитория выполните `docker compose up --build -d`. Откройте http://localhost:8000/docs.
+Необязательный сервер [Android-приложения](https://github.com/ilyunchik/CryptoFolio-Android). По умолчанию APK работает напрямую через интернет. Для проверки FastAPI на телефоне или эмуляторе выполните на ПК `adb reverse tcp:8000 tcp:8000` и в разделе «Сервер» укажите `http://127.0.0.1:8000`. Для запуска из каталога репозитория выполните `docker compose up --build -d`. Откройте http://localhost:8000/docs.
 
 Без Docker используйте Python 3.12 в виртуальном окружении.
 
